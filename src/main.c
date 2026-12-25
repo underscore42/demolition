@@ -192,7 +192,7 @@ static void put_bar(u8 x, u8 y, u16 v, u16 vmax, u8 tiles, u8 pal) {
     s16 n;
     m = MAP1 + (u16)y * 32 + x;
     if (v > vmax) v = vmax;
-    pxl = (u16)(((u32)v * (u32)(tiles * 8U)) / (u32)vmax);
+    pxl = (u16)(((u32)v * (u32)((u16)tiles * 8U)) / (u32)vmax);
     for (i = 0; i < tiles; i++) {
         n = (s16)pxl - (s16)(i * 8U);
         if (n < 0) n = 0;
@@ -384,7 +384,7 @@ static void fire_at(s16 x, s16 y, u8 type, u8 speed) {
     for (i = 0; i < S_MAX; i++)
         if (!sh[i].on) {
             sh[i].on = 1; sh[i].type = type; sh[i].t = 0; sh[i].x = x; sh[i].y = y; sh[i].fx = 0; sh[i].fy = 0;
-            speed = (u8)(speed + loop * 3U);
+            speed = (u8)(speed + (u16)loop * 3U);
             sh[i].vx = sdiv((s16)(dx * (s16)speed), (u16)m);
             sh[i].vy = sdiv((s16)(dy * (s16)speed), (u16)m);
             if (type == 1) sfx(SFX_SHELL); else sfx(SFX_GUN);
@@ -619,7 +619,7 @@ static void occupants_tick(void) {
     const LEVEL *L;
     L = &levels[level];
     spawn_t++;
-    if (spawn_t >= (u16)(3600U / (u16)(L->soldiers + loop * 2U + 4U))) {
+    if (spawn_t >= (u16)(3600U / (u16)(L->soldiers + (u16)loop * 2U + 4U))) {
         spawn_t = 0;
         for (k = 0; k < W_MAX && occ[k].on; k++) ;
         if (k < W_MAX) {
@@ -644,7 +644,7 @@ static void occupants_tick(void) {
         b = &bld[o->b];
         x = (s16)(((u16)(b->col + o->c % b->w) << 3) + 4U);
         y = (s16)(((u16)(b_roof_row(o->b) + 1 + o->c / b->w) << 3) + 4U);
-        if (o->type == 0 && o->t > 300) o->on = 0;
+        if (o->type == 0 && o->t > 250U) o->on = 0;   /* t is u8: 300 could never happen */
         if (o->type == 1 && (o->t & 127U) == 64U && absv((s16)(x - mx)) < 110) fire_at(x, y, 0, 20);
     }
 }
@@ -689,14 +689,14 @@ static void vehicles_tick(void) {
             car.on = 1; car.t = 0; car.fx = 0;
             car.type = 0;
             if (L->tanks && (!L->jeeps || (rand16() & 1U))) car.type = 1;
-            car.hp = (u8)(2 + car.type * 2 + loop);
+            car.hp = (u8)(2 + (u16)car.type * 2 + loop);
             if (mx > 80) { car.x = -16; car.dir = 1; } else { car.x = 176; car.dir = -1; }
         }
     }
     if (car.on) {
         car.t++;
         dx = (s16)(mx - car.x);
-        if (absv(dx) > 56) car.x = (s16)(car.x + sub_step(&car.fx, (s16)(car.dir * (16 - car.type * 8))));
+        if (absv(dx) > 56) car.x = (s16)(car.x + sub_step(&car.fx, (s16)(car.dir * (16 - (u16)car.type * 8))));
         else {
             if (dx < 0) car.dir = -1; else car.dir = 1;
             if (car.type == 0 && (car.t % 40U) == 0) fire_at((s16)(car.x + car.dir * 4), (s16)(STREET_Y - 14), 0, 22);
@@ -718,7 +718,7 @@ static void vehicles_tick(void) {
         heli.t++;
         if (heli.down) {
             /* spinning down */
-            heli.y = (s16)(heli.y + sub_step(&heli.fy, (s16)(heli.t * 2U)));
+            heli.y = (s16)(heli.y + sub_step(&heli.fy, (s16)((u16)heli.t * 2U)));
             heli.x = (s16)(heli.x + heli.dir);
             if (heli.y >= STREET_Y - 4) { heli.on = 0; boom(heli.x, (s16)(STREET_Y - 8), 4); boom((s16)(heli.x - 8), (s16)(STREET_Y - 4), 4); sfx(SFX_CRUNCH); }
         } else {
